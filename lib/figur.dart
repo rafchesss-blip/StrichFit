@@ -60,6 +60,8 @@ class Figur extends CustomPainter {
       c.drawLine(const Offset(-43, 45), const Offset(-47, 84), strich(holz, 4));
     }
     if (u.id == 'wandliege') c.drawRect(const Rect.fromLTRB(79, -5, 86, 178), fuell(holz));
+    if (u.id == 'spagathoch' || u.id == 'spagattief') c.drawRect(Rect.fromLTRB(k.handN.dx - 8, -5, k.handN.dx + 10, k.handN.dy - 3), fuell(holz)); // Bücherstapel
+    if (u.id == 'spagattief') c.drawRRect(RRect.fromLTRBR(-24, -4, 8, 12, const Radius.circular(6)), fuell(holz)); // Kissen
     if (u.id == 'bandbizeps') c.drawLine(k.fussN, k.handN, strich(dunkel ? kreide : tinte, 2.4));
     if (u.id == 'bandrudern') {
       c.drawLine(const Offset(90, -4), const Offset(90, 130), strich(holz, 5));

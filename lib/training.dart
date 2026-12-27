@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'auge.dart';
 import 'dauer.g.dart';
+import 'dehnen.dart';
 import 'figur.dart';
 import 'geraet.dart';
 import 'plan.dart';
@@ -25,7 +26,8 @@ class Training extends StatefulWidget {
   final Speicher s;
   final List<Aufgabe> plan;
   final bool kamera;
-  const Training(this.s, this.plan, {super.key, required this.kamera});
+  final Dehnziel? dehnen; // null: normales Training
+  const Training(this.s, this.plan, {super.key, required this.kamera, this.dehnen});
   @override
   State<Training> createState() => TrainingState();
 }
@@ -40,6 +42,7 @@ class TrainingState extends State<Training> with SingleTickerProviderStateMixin,
   Trainer? trainer;
   double _vorher = 0;
   int _geuebt = 0, _bild = -1, _ohneKamera = -1; // Übung, die auf Wunsch nach Zeit läuft
+  bool _voll = true; // nichts übersprungen
   double _blind = 0; // Sekunden ohne neues Kamerabild
   final _queue = <(double, String)>[]; // was wann gesagt wird
   final _figur = ValueNotifier<double>(0);
@@ -122,6 +125,8 @@ class TrainingState extends State<Training> with SingleTickerProviderStateMixin,
     return ab;
   }
 
+  double get _pause => widget.dehnen != null ? dehnPause.toDouble() : pause(widget.s.profil!, widget.s.art).toDouble();
+
   bool get _kameraZaehlt => auge != null && nr != _ohneKamera;
 
   void _bereit(double mindestens, [List<String> vorher = const []]) {
@@ -150,12 +155,12 @@ class TrainingState extends State<Training> with SingleTickerProviderStateMixin,
       satz++;
       phase = Phase.pause;
       t = 0;
-      dauerPhase = pause(widget.s.profil!, widget.s.art).toDouble();
+      dauerPhase = _pause;
       _sage(['pause'], .9);
       _queue.add((dauerPhase - 3, 'bereit'));
     } else if (nr + 1 < widget.plan.length) {
       nr++;
-      _bereit(pause(widget.s.profil!, widget.s.art).toDouble(), ['gut_${1 + nr % 3}']);
+      _bereit(_pause, ['gut_${1 + nr % 3}']);
     } else {
       _ende();
     }
@@ -244,6 +249,7 @@ class TrainingState extends State<Training> with SingleTickerProviderStateMixin,
       } else if (phase == Phase.pause) {
         _uebe();
       } else {
+        _voll = false;
         _naechste();
       }
     });
@@ -261,7 +267,8 @@ class TrainingState extends State<Training> with SingleTickerProviderStateMixin,
   bool get _hell => phase == Phase.stellen || phase == Phase.schmerz;
 
   Future<void> _raus() async {
-    if (_geuebt == 0) return Navigator.pop(context);
+    if (_geuebt == 0 || widget.dehnen != null && phase == Phase.schmerz) return Navigator.pop(context);
+    _voll = false;
     setState(_ende);
   }
 
@@ -321,8 +328,8 @@ class TrainingState extends State<Training> with SingleTickerProviderStateMixin,
         ],
       );
 
-  Widget _schmerz() => _seite(x('schmerz_titel'), SingleChildScrollView(child: Text(x('schmerz_text'), style: schrift(19))), [
-        if (nr + 1 < widget.plan.length) Knopf(x('schmerz_weiter'), () => setState(_naechste), farbe: linie, schriftfarbe: tinte),
+  Widget _schmerz() => _seite(x('schmerz_titel'), SingleChildScrollView(child: Text(x(widget.dehnen == null ? 'schmerz_text' : 'dehn_schmerz'), style: schrift(19))), [
+        if (widget.dehnen == null && nr + 1 < widget.plan.length) Knopf(x('schmerz_weiter'), () => setState(_naechste), farbe: linie, schriftfarbe: tinte),
         Knopf(x('schmerz_ende'), _raus, farbe: tartan),
       ]);
 
@@ -333,6 +340,13 @@ class TrainingState extends State<Training> with SingleTickerProviderStateMixin,
       if (auf) n.showSnackBar(SnackBar(content: Text(xmit('aufgestiegen', {'n': widget.s.profil!.niveau}), style: schrift(17, kreide)), duration: const Duration(seconds: 6)));
     }
 
+    void sagDehnen(Gefuehl g) {
+      final auf = widget.s.gedehnt(widget.dehnen!, g, voll: _voll), n = ScaffoldMessenger.of(context);
+      Navigator.pop(context);
+      final was = auf ? xmit('dehn_auf', {'n': widget.s.schritt}) : g == Gefuehl.schmerz ? x('dehn_schmerz_kurz') : null;
+      if (was != null) n.showSnackBar(SnackBar(content: Text(was, style: schrift(17, kreide)), duration: const Duration(seconds: 6)));
+    }
+
     return Padding(
       padding: const EdgeInsets.all(20),
       child: Column(children: [
@@ -340,9 +354,12 @@ class TrainingState extends State<Training> with SingleTickerProviderStateMixin,
         const SizedBox(height: 14),
         Text(x('ende_titel'), style: titel(52, kreide)),
         const SizedBox(height: 8),
-        Text(x('wie_war'), style: schrift(18, kreide), textAlign: TextAlign.center),
+        Text(x(widget.dehnen == null ? 'wie_war' : 'dehn_wie'), style: schrift(18, kreide), textAlign: TextAlign.center),
         const SizedBox(height: 18),
-        for (final (n, g) in [('leicht', 2), ('richtig', 1), ('schwer', -1)]) Padding(padding: const EdgeInsets.only(bottom: 10), child: Knopf(x(n), () => sag(g), farbe: g == 1 ? gelb : kreide, schriftfarbe: tinte)),
+        if (widget.dehnen != null)
+          for (final g in Gefuehl.values) Padding(padding: const EdgeInsets.only(bottom: 10), child: Knopf(x('dg_${g.name}'), () => sagDehnen(g), farbe: g == Gefuehl.locker ? gelb : kreide, schriftfarbe: tinte))
+        else
+          for (final (n, g) in [('leicht', 2), ('richtig', 1), ('schwer', -1)]) Padding(padding: const EdgeInsets.only(bottom: 10), child: Knopf(x(n), () => sag(g), farbe: g == 1 ? gelb : kreide, schriftfarbe: tinte)),
       ]),
     );
   }
@@ -446,6 +463,7 @@ class TrainingState extends State<Training> with SingleTickerProviderStateMixin,
                   trainer = null;
                   _queue.clear();
                   widget.s.sprich('schmerz');
+                  if (widget.dehnen case final z?) widget.s.gedehnt(z, Gefuehl.schmerz);
                 }), hoch: 50),
           ]),
         ),

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:strichfit/dauer.g.dart';
+import 'package:strichfit/dehnen.dart';
 import 'package:strichfit/kalorien.dart';
 import 'package:strichfit/main.dart';
 import 'package:strichfit/nachrichten.dart';
@@ -237,6 +238,49 @@ void main() {
         await tippe(t, x('ueberspringen'));
       }
       expect(find.byType(Knopf), findsNWidgets(3));
+      await t.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('Dehnen: Spagat üben, Schmerz macht Pause, alles bleibt gespeichert', (t) async {
+    for (var l = 0; l < 3; l++) {
+      final s = await starte(t, p: const Profil(), lang: l);
+      await tippe(t, x('dehnen'));
+      await foto(t, '${l}_d1');
+      await tippe(t, x('dehn_spagat'));
+      await foto(t, '${l}_d2');
+      s.aendere(() => s.dehnen = s.dehnen.mit(schritt: 4, gut: 5, seit: s.heute - 14, letzte: s.heute - 2));
+      await warte(t);
+      await foto(t, '${l}_d3');
+      await t.tap(find.byType(Knopf).last);
+      await warte(t);
+      var z = t.state<TrainingState>(find.byType(Training));
+      for (var i = 0; i < 20000 && z.phase != Phase.ende; i++) {
+        z.weiter(.1);
+        if (i % 50 == 0) await t.pump();
+        if (z.phase == Phase.uebt && z.u.id == 'spagathoch' && z.gemacht == 5 && z.satz == 1) await foto(t, '${l}_d4');
+      }
+      await warte(t);
+      await foto(t, '${l}_d5');
+      await tippe(t, x('dg_locker'));
+      expect((s.schritt, s.dehnen.gut, s.fertig.length), (5, 0, 0));
+      s.jetzt = () => DateTime(2027, 1, 6, 10);
+      s.aendere(() {});
+      await t.pump(const Duration(seconds: 7)); // die Meldung unten ist wieder weg
+      await warte(t);
+      await t.tap(find.byType(Knopf).last);
+      await warte(t);
+      z = t.state<TrainingState>(find.byType(Training));
+      await tippe(t, x('schmerz_knopf'));
+      expect(find.text(x('schmerz_weiter')), findsNothing);
+      await foto(t, '${l}_d6');
+      await tippe(t, x('schmerz_ende'));
+      expect((s.schritt, s.dehnen.pausiert(s.heute + 2), s.dehnen.pausiert(s.heute + 3)), (4, true, false));
+      expect(find.text(x('dehn_zu')), findsOneWidget);
+      await foto(t, '${l}_d7');
+      final n = Speicher()..jetzt = s.jetzt;
+      await n.lade();
+      expect((n.dehnen.ziel, n.dehnen.schritt, n.dehnen.pauseBis), (Dehnziel.spagat, 4, s.dehnen.pauseBis));
       await t.pumpWidget(const SizedBox());
     }
   });

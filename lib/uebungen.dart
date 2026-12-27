@@ -17,10 +17,10 @@ const rumpf = 50.0, oberarm = 27.0, unterarm = 26.0, schenkel = 42.0;
 /// N = nahe Seite (von vorne: links im Bild), F = ferne Seite. Die Zahlen bei Ellbogen und Knie sagen, wohin sie knicken.
 class Pose {
   final Offset huefte, schulter, handN, handF, fussN, fussF;
-  final Offset? ellbogen, knie, zeh, kopf; // fest vorgegeben statt berechnet
+  final Offset? ellbogen, knie, zeh, zehF, kopf; // fest vorgegeben statt berechnet
   final double ellN, ellF, knieN, knieF;
   Pose(this.huefte, this.schulter,
-      {required this.handN, Offset? handF, required this.fussN, Offset? fussF, this.ellbogen, this.knie, this.zeh, this.kopf,
+      {required this.handN, Offset? handF, required this.fussN, Offset? fussF, this.ellbogen, this.knie, this.zeh, this.zehF, this.kopf,
       this.ellN = -1, double? ellF, this.knieN = 1, double? knieF})
       : handF = handF ?? handN,
         fussF = fussF ?? fussN,
@@ -34,6 +34,7 @@ class Uebung {
   final int schwer; // 1 bis 3
   final Geraet? geraet;
   final bool vorne, halten, wechsel, liegt, springt;
+  final bool eigen; // nur im Bereich Dehnen, nie von selbst im Trainingsplan
   final int basis; // Wiederholungen oder Sekunden am Anfang
   final double sekunden;
   final Mess? mess;
@@ -41,7 +42,7 @@ class Uebung {
   final String mehr; // Ansage, wenn die Bewegung zu klein ist
   final Pose Function(double s) pose; // s von 0 (Ruhe) bis 1 (Ziel). Bei wechsel: -1 bis 1, das Vorzeichen ist die Seite
   const Uebung(this.id, this.muskeln, this.schwer, this.pose,
-      {this.geraet, this.vorne = false, this.halten = false, this.wechsel = false, this.liegt = false, this.springt = false,
+      {this.geraet, this.vorne = false, this.halten = false, this.wechsel = false, this.liegt = false, this.springt = false, this.eigen = false,
       this.basis = 10, this.sekunden = 3.5, this.mess, this.form = Form.keine, this.mehr = 'tiefer'});
 
   /// [t] in Wiederholungen
@@ -93,7 +94,7 @@ class Koerper {
     }
 
     zehN = p.zeh ?? zeh(knieN, fussN, -1);
-    zehF = p.zeh ?? zeh(knieF, fussF, 1);
+    zehF = p.zehF ?? p.zeh ?? zeh(knieF, fussF, 1);
   }
 }
 
@@ -126,6 +127,12 @@ Pose _ruecken(Offset fussN, Offset fussF, {double rumpfGrad = 180, Offset? hand,
   const h = Offset(0, 9);
   final o = h + _w(rumpfGrad, rumpf);
   return Pose(h, o, handN: hand ?? o + const Offset(52.6, -5), handF: hand2 ?? hand, fussN: fussN, fussF: fussF, ellN: ell);
+}
+
+/// Ein Bein lang nach vorn, das andere nach hinten. [hoch]: wie hoch das Becken noch über dem Boden ist
+Pose _spagat(double hoch, Offset vorn, Offset hinten, {double rumpfGrad = 88, required Offset hand}) {
+  final h = Offset(-6, hoch);
+  return Pose(h, h + _w(rumpfGrad, rumpf), handN: hand, fussN: vorn, fussF: hinten, zehF: hinten - const Offset(10, 3));
 }
 
 Offset _amKopf(double grad) => const Offset(0, 9) + _w(grad, rumpf + 17) + _w(grad - 90, 9);
@@ -310,7 +317,7 @@ final List<Uebung> alleUebungen = [
   }, halten: true, basis: 25),
   Uebung('hueftdehn', {Muskel.beweglich, Muskel.beine, Muskel.po}, 1, (s) {
     const h = Offset(4, 42);
-    return Pose(h, h + const Offset(2, 50), handN: const Offset(34, 52), fussN: const Offset(-62, 5), fussF: const Offset(40, 4), zeh: const Offset(-72, 3));
+    return Pose(h, h + const Offset(2, 50), handN: const Offset(34, 52), fussN: const Offset(-62, 5), fussF: const Offset(40, 4), zeh: const Offset(-72, 3), zehF: const Offset(51, 3));
   }, halten: true, basis: 25),
   Uebung('kobra', {Muskel.beweglich, Muskel.bauch, Muskel.ruecken}, 1, (s) => Pose(const Offset(0, 9), const Offset(36, 44), handN: const Offset(42, 3), fussN: const Offset(-83, 6)),
       liegt: true, halten: true, basis: 20),
@@ -320,6 +327,12 @@ final List<Uebung> alleUebungen = [
       liegt: true, halten: true, basis: 25),
   Uebung('kniebrust', {Muskel.beweglich, Muskel.ruecken, Muskel.po}, 1, (s) => _ruecken(const Offset(12, 44), const Offset(12, 44), hand: const Offset(-8, 42), ell: -1),
       liegt: true, halten: true, basis: 25),
+
+  // ---------- Weg zum Spagat ----------
+  Uebung('halbspagat', {Muskel.beweglich, Muskel.beine}, 1, (s) => _spagat(46, const Offset(67, 6), const Offset(-48, 5), rumpfGrad: 12, hand: const Offset(54, 6)), liegt: true, halten: true, eigen: true, basis: 20),
+  Uebung('spagathoch', {Muskel.beweglich, Muskel.beine}, 2, (s) => _spagat(34, const Offset(72, 6), const Offset(-84, 6), hand: const Offset(16, 36)), liegt: true, halten: true, eigen: true, basis: 15),
+  Uebung('spagattief', {Muskel.beweglich, Muskel.beine}, 2, (s) => _spagat(19, const Offset(76, 6), const Offset(-88, 6), hand: const Offset(18, 21)), liegt: true, halten: true, eigen: true, basis: 20),
+  Uebung('spagat', {Muskel.beweglich, Muskel.beine}, 3, (s) => _spagat(10, const Offset(77, 6), const Offset(-89, 6), hand: const Offset(8, 111)), liegt: true, halten: true, eigen: true, basis: 20),
 ];
 
 Uebung uebung(String id) => alleUebungen.firstWhere((u) => u.id == id);

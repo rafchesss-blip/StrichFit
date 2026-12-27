@@ -25,7 +25,7 @@ class Aufgabe {
 }
 
 bool passt(Uebung u, Profil p) =>
-    (u.geraet == null || p.geraete.contains(u.geraet)) && u.schwer <= (p.vorsicht ? 1 : p.niveau) && !(u.springt && p.sanft);
+    !u.eigen && (u.geraet == null || p.geraete.contains(u.geraet)) && u.schwer <= (p.vorsicht ? 1 : p.niveau) && !(u.springt && p.sanft);
 
 /// [fortschritt] wächst mit jeder Einheit, die nicht zu schwer war.
 Aufgabe dosis(Uebung u, Profil p, int fortschritt, [Art art = Art.mittel]) {

@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'dauer.g.dart';
+import 'dehnen.dart';
 import 'geraet.dart';
 import 'kalorien.dart';
 import 'nachrichten.dart';
@@ -25,8 +26,12 @@ class Speicher extends ChangeNotifier {
   bool stimme = true, kamera = true;
   Tageszeiten zeiten = const Tageszeiten();
   bool zeitenGesagt = false, erinnern = false, motivieren = false;
+  Dehnstand dehnen = const Dehnstand();
   DateTime Function() jetzt = DateTime.now;
   SharedPreferences? _p;
+
+  /// Der Schritt zum Spagat, höchstens so weit, wie es das Profil erlaubt
+  int get schritt => dehnen.schritt.clamp(1, max(1, hoechsterSchritt(profil!)));
 
   int get heute => tagNummer(jetzt());
   bool get heuteFertig => fertig.contains(heute);
@@ -66,6 +71,9 @@ class Speicher extends ChangeNotifier {
         erinnern = z['erinnern'] as bool;
         motivieren = z['motivieren'] as bool;
       }
+      if (j['dehnen'] case final Map<String, dynamic> d) {
+        dehnen = Dehnstand(ziel: Dehnziel.values.byName(d['ziel'] as String), schritt: d['schritt'] as int, gut: d['gut'] as int, seit: d['seit'] as int, letzte: d['letzte'] as int, pauseBis: d['pauseBis'] as int);
+      }
     } on Object catch (e) {
       debugPrint('Stand nicht lesbar, fange neu an: $e');
       profil = null;
@@ -82,6 +90,7 @@ class Speicher extends ChangeNotifier {
       'sprache': tx.sprachen[tx.sprache], 'profil': _map(p), 'aus': [...aus], 'fortschritt': fortschritt, 'start': start,
       'fertig': fertig, 'stimme': stimme, 'kamera': kamera,
       if (zeitenGesagt) 'zeiten': {'essen': zeiten.essen, 'schlafen': zeiten.schlafen, 'woche': [...zeiten.woche], 'ende': [...zeiten.ende], 'erinnern': erinnern, 'motivieren': motivieren},
+      'dehnen': {'ziel': dehnen.ziel.name, 'schritt': dehnen.schritt, 'gut': dehnen.gut, 'seit': dehnen.seit, 'letzte': dehnen.letzte, 'pauseBis': dehnen.pauseBis},
     })));
   }
 
@@ -115,6 +124,13 @@ class Speicher extends ChangeNotifier {
       }
     });
     return auf;
+  }
+
+  /// Nach dem Dehnen. true: ein Schritt weiter
+  bool gedehnt(Dehnziel was, Gefuehl g, {bool voll = true}) {
+    final alt = schritt;
+    aendere(() => dehnen = dehnen.mit(schritt: alt).nach(was, g, heute, hoechsterSchritt(profil!), voll: voll));
+    return schritt > alt;
   }
 
   /// Gibt Android die Nachrichten der nächsten zwei Wochen. Bei jedem Öffnen und jeder Änderung neu, damit sie zum Stand passen.

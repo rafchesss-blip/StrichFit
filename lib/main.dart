@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'dehn_seite.dart';
 import 'figur.dart';
 import 'kalorien.dart';
 import 'plan.dart';
@@ -97,6 +98,7 @@ class Start extends StatelessWidget {
             Text('${xmit('geschafft_zahl', {'n': s.fertig.length})}   ${xmit('serie', {'n': s.serie})}', style: schrift(15.5, grau)),
             const SizedBox(height: 16),
             _zeile(context, x('beste_zeit'), zeitHeute(s), ZeitenSeite(s)),
+            _zeile(context, x('dehnen'), dehnZeile(s), DehnSeite(s)),
             _zeile(context, x('essen'), e.min == null ? x('ohne_zahlen') : xmit('kcal_spanne', {'min': e.min!, 'max': e.max!}), EssenSeite(s)),
             _zeile(context, x('uebungen'), '${plan.map((a) => x('n_${a.u.id}')).take(3).join(', ')}…', Liste(s)),
           ]),
@@ -251,7 +253,7 @@ class _ListeState extends State<Liste> {
               child: Wahl([for (final m in Muskel.values) (m, x('m_${m.name}'))], (m) => _nur == m, (m) => setState(() => _nur = _nur == m ? null : m)),
             ),
             for (final u in alleUebungen)
-              if (_nur == null || u.muskeln.contains(_nur)) _reihe(s, u),
+              if (!u.eigen && (_nur == null || u.muskeln.contains(_nur))) _reihe(s, u),
           ]),
         ),
         if (_auswahl.isNotEmpty)
