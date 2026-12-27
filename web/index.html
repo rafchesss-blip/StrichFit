@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <!-- Die Seite darf nur mit sich selbst reden: keine Kamerabilder, keine Nutzungsdaten nach draußen (MediaPipe würde sonst welche an Google schicken). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' blob: data:; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: data: mediastream:; font-src 'self' data:; worker-src 'self' blob:">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="StrichFit: Training zu Hause mit einem strengen Trainer, der über die Kamera mitzählt">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="StrichFit">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#C8432B">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <title>StrichFit</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #C8432B; overscroll-behavior: none; }
+    #laden { position: fixed; inset: 0; display: grid; place-items: center; color: #F7F5F0; font: 600 28px system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+  <div id="laden">StrichFit</div>
+  <script src="strich.js"></script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
